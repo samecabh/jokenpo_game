@@ -1,0 +1,236 @@
+
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: var(--font-sans); }
+  .screen { display: none; padding: 1.5rem 1rem; }
+  .screen.active { display: block; }
+  .title { font-size: 22px; font-weight: 500; color: var(--color-text-primary); text-align: center; margin-bottom: 0.5rem; }
+  .subtitle { font-size: 14px; color: var(--color-text-secondary); text-align: center; margin-bottom: 1.5rem; }
+  .input-group { margin-bottom: 1rem; }
+  .input-label { font-size: 13px; color: var(--color-text-secondary); margin-bottom: 6px; display: block; }
+  .player-input { width: 100%; padding: 10px 14px; border: 0.5px solid var(--color-border-secondary); border-radius: var(--border-radius-md); font-size: 15px; background: var(--color-background-primary); color: var(--color-text-primary); outline: none; }
+  .player-input:focus { border-color: var(--color-border-primary); box-shadow: 0 0 0 2px rgba(100,100,200,0.1); }
+  .btn-primary { width: 100%; padding: 11px; border: 0.5px solid var(--color-border-secondary); border-radius: var(--border-radius-md); font-size: 15px; font-weight: 500; background: var(--color-background-secondary); color: var(--color-text-primary); cursor: pointer; transition: background 0.15s; }
+  .btn-primary:hover { background: var(--color-background-tertiary); }
+  .btn-primary:active { transform: scale(0.98); }
+  .moves-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-bottom: 1.5rem; }
+  .move-card { border: 1.5px solid var(--color-border-tertiary); border-radius: var(--border-radius-lg); padding: 14px 8px; text-align: center; cursor: pointer; transition: border-color 0.15s, background 0.15s; background: var(--color-background-primary); }
+  .move-card:hover { border-color: var(--color-border-primary); background: var(--color-background-secondary); }
+  .move-card.selected { border: 2px solid #7F77DD; background: #EEEDFE; }
+  .move-card.selected .move-label { color: #3C3489; }
+  .move-icon { font-size: 28px; margin-bottom: 6px; display: block; }
+  .move-name { font-size: 11px; font-weight: 500; color: var(--color-text-secondary); letter-spacing: 0.03em; margin-bottom: 2px; }
+  .move-label { font-size: 13px; font-weight: 500; color: var(--color-text-primary); }
+  .player-turn-badge { text-align: center; margin-bottom: 1.25rem; padding: 8px 14px; border-radius: var(--border-radius-md); border: 0.5px solid var(--color-border-tertiary); background: var(--color-background-secondary); }
+  .turn-name { font-size: 16px; font-weight: 500; color: var(--color-text-primary); }
+  .turn-hint { font-size: 12px; color: var(--color-text-tertiary); margin-top: 2px; }
+  .scoreboard { display: flex; justify-content: center; align-items: center; gap: 16px; margin-bottom: 1.5rem; }
+  .score-card { text-align: center; padding: 12px 20px; border: 0.5px solid var(--color-border-tertiary); border-radius: var(--border-radius-lg); background: var(--color-background-primary); flex: 1; }
+  .score-animal { font-size: 22px; }
+  .score-name { font-size: 12px; color: var(--color-text-secondary); margin: 2px 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .score-num { font-size: 28px; font-weight: 500; color: var(--color-text-primary); }
+  .score-vs { font-size: 13px; color: var(--color-text-tertiary); font-weight: 500; }
+  .result-box { text-align: center; padding: 1.25rem; border-radius: var(--border-radius-lg); border: 0.5px solid var(--color-border-tertiary); margin-bottom: 1rem; background: var(--color-background-secondary); }
+  .result-moves { display: flex; justify-content: center; align-items: center; gap: 12px; margin-bottom: 10px; }
+  .result-move { font-size: 32px; }
+  .result-text { font-size: 18px; font-weight: 500; color: var(--color-text-primary); }
+  .result-sub { font-size: 13px; color: var(--color-text-secondary); margin-top: 4px; }
+  .btn-row { display: flex; gap: 8px; }
+  .btn-secondary { flex: 1; padding: 10px; border: 0.5px solid var(--color-border-secondary); border-radius: var(--border-radius-md); font-size: 14px; background: transparent; color: var(--color-text-secondary); cursor: pointer; }
+  .btn-secondary:hover { background: var(--color-background-secondary); }
+  .rules-card { border: 0.5px solid var(--color-border-tertiary); border-radius: var(--border-radius-lg); padding: 1rem; margin-bottom: 1rem; background: var(--color-background-primary); }
+  .rule-row { display: flex; align-items: center; gap: 10px; padding: 6px 0; font-size: 14px; color: var(--color-text-secondary); }
+  .rule-row + .rule-row { border-top: 0.5px solid var(--color-border-tertiary); }
+  .alert { text-align: center; font-size: 13px; color: var(--color-text-danger); margin-top: 8px; min-height: 18px; }
+  .hidden-step { display:none; }
+</style>
+
+<h2 class="sr-only" style="position:absolute;width:1px;height:1px;overflow:hidden">Jogo de Pedra Papel Tesoura com tema animal para dois jogadores</h2>
+
+<div id="screen-setup" class="screen active">
+  <p class="title">Pedra, Papel & Tesoura</p>
+  <p class="subtitle">Do reino animal — para dois jogadores</p>
+  <div style="display:flex;justify-content:center;gap:6px;margin-bottom:1.5rem;font-size:28px">
+    <span title="Urso">🐻</span><span title="Elefante">🐘</span><span title="Águia">🦅</span>
+  </div>
+  <div class="input-group">
+    <label class="input-label" for="p1name">Nome do jogador 1</label>
+    <input class="player-input" id="p1name" placeholder="ex: Sâmec" maxlength="20" />
+  </div>
+  <div class="input-group">
+    <label class="input-label" for="p2name">Nome do jogador 2</label>
+    <input class="player-input" id="p2name" placeholder="ex: Abrahão" maxlength="20" />
+  </div>
+  <div id="setup-alert" class="alert"></div>
+  <br>
+  <button class="btn-primary" onclick="startGame()">Entrar na arena</button>
+  <br><br>
+  <button class="btn-secondary" style="width:100%" onclick="showScreen('screen-rules')">Ver regras</button>
+</div>
+
+<div id="screen-rules" class="screen">
+  <p class="title">Regras do jogo</p>
+  <p class="subtitle">Como os animais se enfrentam</p>
+  <div class="rules-card">
+    <div class="rule-row"><span style="font-size:22px">🐻</span><div><b style="color:var(--color-text-primary)">Urso (Pedra)</b> vence a Águia</div></div>
+    <div class="rule-row"><span style="font-size:22px">🐘</span><div><b style="color:var(--color-text-primary)">Elefante (Papel)</b> vence o Urso</div></div>
+    <div class="rule-row"><span style="font-size:22px">🦅</span><div><b style="color:var(--color-text-primary)">Águia (Tesoura)</b> vence o Elefante</div></div>
+  </div>
+  <button class="btn-primary" onclick="backFromRules()">Voltar</button>
+</div>
+
+<div id="screen-p1" class="screen">
+  <div class="scoreboard" id="scoreboard-p1"></div>
+  <div class="player-turn-badge">
+    <div class="turn-name" id="turn-p1-name"></div>
+    <div class="turn-hint">escolha seu animal</div>
+  </div>
+  <div class="moves-grid" id="moves-p1"></div>
+  <div id="p1-alert" class="alert"></div>
+  <button class="btn-primary" onclick="confirmP1()">Confirmar escolha</button>
+</div>
+
+<div id="screen-p2" class="screen">
+  <div class="scoreboard" id="scoreboard-p2"></div>
+  <div class="player-turn-badge">
+    <div class="turn-name" id="turn-p2-name"></div>
+    <div class="turn-hint">escolha seu animal</div>
+  </div>
+  <div class="moves-grid" id="moves-p2"></div>
+  <div id="p2-alert" class="alert"></div>
+  <button class="btn-primary" onclick="confirmP2()">Confirmar escolha</button>
+</div>
+
+<div id="screen-result" class="screen">
+  <p class="title">Resultado</p>
+  <div class="scoreboard" id="scoreboard-result"></div>
+  <div class="result-box" id="result-box">
+    <div class="result-moves" id="result-moves"></div>
+    <div class="result-text" id="result-text"></div>
+    <div class="result-sub" id="result-sub"></div>
+  </div>
+  <div class="btn-row">
+    <button class="btn-secondary" onclick="resetAll()">Novo jogo</button>
+    <button class="btn-primary" style="flex:1" onclick="nextRound()">Próxima rodada</button>
+  </div>
+</div>
+
+<script>
+  const moves = [
+    { key: 'pedra',   icon: '🐻', name: 'Urso',     label: 'Pedra' },
+    { key: 'papel',   icon: '🐘', name: 'Elefante',  label: 'Papel' },
+    { key: 'tesoura', icon: '🦅', name: 'Águia',     label: 'Tesoura' }
+  ];
+  const beats = { pedra: 'tesoura', papel: 'pedra', tesoura: 'papel' };
+  let p1 = '', p2 = '', score1 = 0, score2 = 0, sel1 = null, sel2 = null;
+  let fromRules = false;
+
+  function showScreen(id) {
+    document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+    document.getElementById(id).classList.add('active');
+  }
+
+  function getAnimalFor(name) {
+    const n = (name || '').toLowerCase();
+    if (n.length % 3 === 0) return '🦁';
+    if (n.length % 3 === 1) return '🐯';
+    return '🦊';
+  }
+
+  function buildScoreboard(containerId) {
+    const a1 = getAnimalFor(p1), a2 = getAnimalFor(p2);
+    document.getElementById(containerId).innerHTML =
+      `<div class="score-card"><div class="score-animal">${a1}</div><div class="score-name">${p1}</div><div class="score-num">${score1}</div></div>
+       <div class="score-vs">vs</div>
+       <div class="score-card"><div class="score-animal">${a2}</div><div class="score-name">${p2}</div><div class="score-num">${score2}</div></div>`;
+  }
+
+  function buildMoves(gridId, onSelect, prefix) {
+    const grid = document.getElementById(gridId);
+    grid.innerHTML = '';
+    moves.forEach(m => {
+      const card = document.createElement('div');
+      card.className = 'move-card';
+      card.id = `${prefix}-${m.key}`;
+      card.innerHTML = `<span class="move-icon">${m.icon}</span><div class="move-name">${m.name}</div><div class="move-label">${m.label}</div>`;
+      card.onclick = () => onSelect(m.key, prefix);
+      grid.appendChild(card);
+    });
+  }
+
+  function selectMove(key, prefix) {
+    document.querySelectorAll(`#moves-${prefix} .move-card`).forEach(c => c.classList.remove('selected'));
+    document.getElementById(`${prefix}-${key}`).classList.add('selected');
+    if (prefix === 'p1') sel1 = key;
+    else sel2 = key;
+  }
+
+  function startGame() {
+    p1 = document.getElementById('p1name').value.trim();
+    p2 = document.getElementById('p2name').value.trim();
+    if (!p1 || !p2) { document.getElementById('setup-alert').textContent = 'Por favor, informe os nomes dos dois jogadores.'; return; }
+    if (p1 === p2) { document.getElementById('setup-alert').textContent = 'Os jogadores precisam ter nomes diferentes.'; return; }
+    score1 = 0; score2 = 0;
+    goToP1();
+  }
+
+  function goToP1() {
+    sel1 = null;
+    buildScoreboard('scoreboard-p1');
+    document.getElementById('turn-p1-name').textContent = p1;
+    buildMoves('moves-p1', selectMove, 'p1');
+    document.getElementById('p1-alert').textContent = '';
+    showScreen('screen-p1');
+  }
+
+  function confirmP1() {
+    if (!sel1) { document.getElementById('p1-alert').textContent = 'Escolha um animal antes de confirmar.'; return; }
+    sel2 = null;
+    buildScoreboard('scoreboard-p2');
+    document.getElementById('turn-p2-name').textContent = p2;
+    buildMoves('moves-p2', selectMove, 'p2');
+    document.getElementById('p2-alert').textContent = '';
+    showScreen('screen-p2');
+  }
+
+  function confirmP2() {
+    if (!sel2) { document.getElementById('p2-alert').textContent = 'Escolha um animal antes de confirmar.'; return; }
+    showResult();
+  }
+
+  function showResult() {
+    const m1 = moves.find(m => m.key === sel1);
+    const m2 = moves.find(m => m.key === sel2);
+    buildScoreboard('scoreboard-result');
+    document.getElementById('result-moves').innerHTML =
+      `<span class="result-move">${m1.icon}</span><span style="font-size:14px;color:var(--color-text-tertiary)">vs</span><span class="result-move">${m2.icon}</span>`;
+    let resultText, resultSub;
+    if (sel1 === sel2) {
+      resultText = 'Empate!';
+      resultSub = `${m1.name} × ${m2.name}`;
+    } else if (beats[sel1] === sel2) {
+      score1++;
+      resultText = `${p1} venceu!`;
+      resultSub = `${m1.name} supera ${m2.name}`;
+    } else {
+      score2++;
+      resultText = `${p2} venceu!`;
+      resultSub = `${m2.name} supera ${m1.name}`;
+    }
+    buildScoreboard('scoreboard-result');
+    document.getElementById('result-text').textContent = resultText;
+    document.getElementById('result-sub').textContent = resultSub;
+    showScreen('screen-result');
+  }
+
+  function nextRound() { goToP1(); }
+  function resetAll() {
+    p1 = ''; p2 = ''; score1 = 0; score2 = 0; sel1 = null; sel2 = null;
+    document.getElementById('p1name').value = '';
+    document.getElementById('p2name').value = '';
+    document.getElementById('setup-alert').textContent = '';
+    showScreen('screen-setup');
+  }
+  function showRules() { fromRules = true; showScreen('screen-rules'); }
+  function backFromRules() { showScreen('screen-setup'); }
+</script>
